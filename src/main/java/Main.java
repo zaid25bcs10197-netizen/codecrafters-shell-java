@@ -82,6 +82,8 @@ public class Main {
             .terminal(terminal)
             .completer(shellCompleter)
             .parser(parser)
+            .option(LineReader.Option.LIST_AMBIGUOUS, false)
+            .option(LineReader.Option.AUTO_MENU, false)
             .build();
 
         while (true) {
