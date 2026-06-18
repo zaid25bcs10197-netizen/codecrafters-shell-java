@@ -14,7 +14,12 @@ public class Main {
                 break;
             }
             // Print the error message
-            System.out.println(cmd + ": command not found");
+            if (cmd.startsWith("echo ")) {
+                // Handle the echo command
+                System.out.println(cmd.substring(5));
+            } else {
+                System.out.println(cmd + ": command not found");
+            }
         }
     }
 }
