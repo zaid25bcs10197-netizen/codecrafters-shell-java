@@ -84,6 +84,7 @@ public class Main {
             .parser(parser)
             .option(LineReader.Option.LIST_AMBIGUOUS, false)
             .option(LineReader.Option.AUTO_MENU, false)
+            .option(LineReader.Option.AUTO_LIST, false)
             .build();
 
         while (true) {
