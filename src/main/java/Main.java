@@ -8,10 +8,10 @@ import org.jline.reader.impl.completer.*;
 import org.jline.utils.*;
 
 public class Main {
-    private static List<String> runCompleterScript(String scriptPath) {
+    private static List<String> runCompleterScript(String scriptPath, String commandName, String currentWord, String previousWord) {
         List<String> candidates = new ArrayList<>();
         try {
-            ProcessBuilder pb = new ProcessBuilder(scriptPath);
+            ProcessBuilder pb = new ProcessBuilder(scriptPath, commandName, currentWord, previousWord);
             Process process = pb.start();
             try (BufferedReader br = new BufferedReader(new java.io.InputStreamReader(process.getInputStream()))) {
                 String line;
@@ -89,7 +89,9 @@ public class Main {
                         if (completions.containsKey(commandName)) {
                             usedCompleter = true;
                             String scriptPath = completions.get(commandName);
-                            for (String candidate : runCompleterScript(scriptPath)) {
+                            int prevSpaceIdx = commandPart.lastIndexOf(' ');
+                            String previousWord = prevSpaceIdx == -1 ? "" : commandPart.substring(prevSpaceIdx + 1);
+                            for (String candidate : runCompleterScript(scriptPath, commandName, prefixToComplete, previousWord)) {
                                 if (candidate.startsWith(prefixToComplete)) {
                                     matches.add(candidate);
                                 }
