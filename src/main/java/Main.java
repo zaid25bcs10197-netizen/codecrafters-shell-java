@@ -92,6 +92,7 @@ public class Main {
             String outFile = null;
             String errFile = null;
             boolean appendOut = false;
+            boolean appendErr = false;
             int redirectIndex = parts.length;
             for (int i = 0; i < parts.length; i++) {
                 if (parts[i].equals(">") || parts[i].equals("1>")) {
@@ -110,6 +111,13 @@ public class Main {
                     if (redirectIndex == parts.length) redirectIndex = i;
                     if (i + 1 < parts.length) {
                         errFile = parts[i + 1];
+                        appendErr = false;
+                    }
+                } else if (parts[i].equals("2>>")) {
+                    if (redirectIndex == parts.length) redirectIndex = i;
+                    if (i + 1 < parts.length) {
+                        errFile = parts[i + 1];
+                        appendErr = true;
                     }
                 }
             }
@@ -134,7 +142,7 @@ public class Main {
                     file.getParentFile().mkdirs();
                 }
                 try {
-                    new FileOutputStream(file).close();
+                    new FileOutputStream(file, appendErr).close();
                 } catch (Exception e) {}
             }
 
@@ -226,7 +234,11 @@ public class Main {
                         }
                         
                         if (errFile != null) {
-                            pb.redirectError(new File(errFile));
+                            if (appendErr) {
+                                pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(errFile)));
+                            } else {
+                                pb.redirectError(new File(errFile));
+                            }
                         } else {
                             pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
