@@ -105,21 +105,27 @@ public class Main {
                             lcp = lcp.substring(0, j);
                         }
                         
+                        boolean completed = false;
                         if (lcp.length() > current.length()) {
                             String completion = lcp.substring(current.length());
                             sb.append(completion);
                             System.out.print(completion);
                             current = sb.toString();
+                            completed = true;
                         }
                         
-                        tabCount++;
-                        if (tabCount == 1) {
-                            System.out.print("\007");
-                        } else {
-                            System.out.println();
-                            System.out.println(String.join("  ", matches));
-                            System.out.print("$ " + sb.toString());
+                        if (completed) {
                             tabCount = 0;
+                        } else {
+                            tabCount++;
+                            if (tabCount == 1) {
+                                System.out.print("\007");
+                            } else {
+                                System.out.println();
+                                System.out.println(String.join("  ", matches));
+                                System.out.print("$ " + sb.toString());
+                                tabCount = 0;
+                            }
                         }
                     } else {
                         System.out.print("\007");
