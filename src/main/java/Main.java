@@ -55,7 +55,30 @@ public class Main {
                     }
                 }
             } else {
-                System.out.println(parts[0] + ": command not found");
+                String executable = findExecutable(parts[0]);
+
+                if (executable != null) {
+
+                    List<String> command = new ArrayList<>();
+                    command.add(executable);
+
+                    for (int i = 1; i < parts.length; i++) {
+                        command.add(parts[i]);
+                    }
+
+                    try {
+                        ProcessBuilder pb = new ProcessBuilder(command);
+                        pb.inheritIO();
+
+                        Process process = pb.start();
+                        process.waitFor();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+
+                } else {
+                    System.out.println(parts[0] + ": command not found");
+                }
             }
         }
     }
