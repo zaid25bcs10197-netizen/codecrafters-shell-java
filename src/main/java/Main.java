@@ -13,14 +13,10 @@ public class Main {
             String[] parts = input.split(" ");
 
             if (parts[0].equals("exit")) {
-                break;
-            }
-
-            if (parts[0].equals("echo")) {
+                System.exit(0);
+            } else if (parts[0].equals("echo")) {
                 System.out.println(input.substring(5));
-            }
-
-            if (parts[0].equals("type")) {
+            } else if (parts[0].equals("type")) {
                 String command = parts[1];
 
                 if (builtins.contains(command)) {
@@ -28,6 +24,8 @@ public class Main {
                 } else {
                     System.out.println(command + ": not found");
                 }
+            } else {
+                System.out.println(parts[0] + ": command not found");
             }
         }
     }
