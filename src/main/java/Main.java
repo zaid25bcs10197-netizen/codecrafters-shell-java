@@ -118,7 +118,10 @@ public class Main {
                     
                     if (matches.size() == 1) {
                         String match = matches.get(0);
-                        String completion = match.substring(prefixToComplete.length()) + " ";
+                        // Determine if the match is a directory (for argument completions)
+                        File matchedFile = new File(currentDir, match);
+                        String suffix = matchedFile.isDirectory() ? "/" : " ";
+                        String completion = match.substring(prefixToComplete.length()) + suffix;
                         sb.append(completion);
                         System.out.print(completion);
                         tabCount = 0;
