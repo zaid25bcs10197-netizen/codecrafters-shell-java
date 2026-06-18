@@ -89,12 +89,51 @@ public class Main {
             
             if (parts.length == 0) continue;
 
+            String outFile = null;
+            int redirectIndex = -1;
+            for (int i = 0; i < parts.length; i++) {
+                if (parts[i].equals(">") || parts[i].equals("1>")) {
+                    redirectIndex = i;
+                    if (i + 1 < parts.length) {
+                        outFile = parts[i + 1];
+                    }
+                    break;
+                }
+            }
+
+            if (redirectIndex != -1) {
+                String[] newParts = new String[redirectIndex];
+                System.arraycopy(parts, 0, newParts, 0, redirectIndex);
+                parts = newParts;
+            }
+
+            if (parts.length == 0) continue;
+
+            if (outFile != null) {
+                File file = new File(outFile);
+                if (file.getParentFile() != null && !file.getParentFile().exists()) {
+                    file.getParentFile().mkdirs();
+                }
+            }
+
+            PrintStream out = System.out;
+            boolean redirectBuiltin = false;
+            if (outFile != null && builtins.contains(parts[0])) {
+                try {
+                    out = new PrintStream(new FileOutputStream(outFile));
+                    redirectBuiltin = true;
+                } catch (Exception e) {
+                    System.out.println("Error opening file");
+                    continue;
+                }
+            }
+
             if (parts[0].equals("exit")) {
                 System.exit(0);
             } else if (parts[0].equals("echo")) {
-                System.out.println(String.join(" ", Arrays.copyOfRange(parts, 1, parts.length)));
+                out.println(String.join(" ", Arrays.copyOfRange(parts, 1, parts.length)));
             } else if (parts[0].equals("pwd")) {
-                System.out.println(currentDir);
+                out.println(currentDir);
             } else if (parts[0].equals("cd")) {
                 String target = parts[1];
                 if (target.equals("~")) {
@@ -112,12 +151,12 @@ public class Main {
                 String command = parts[1];
 
                 if (builtins.contains(command)) {
-                    System.out.println(command + " is a shell builtin");
+                    out.println(command + " is a shell builtin");
                 } else {
                     String executable = findExecutable(command);
 
                     if (executable != null) {
-                        System.out.println(command + " is " + executable);
+                        out.println(command + " is " + executable);
                     } else {
                         System.out.println(command + ": not found");
                     }
@@ -142,7 +181,13 @@ public class Main {
                         // Make sure PATH is available so ProcessBuilder can find it
                         pb.environment().put("PATH", System.getenv("PATH"));
 
-                        pb.inheritIO();
+                        if (outFile != null) {
+                            pb.redirectOutput(new File(outFile));
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                        } else {
+                            pb.inheritIO();
+                        }
 
                         Process process = pb.start();
                         process.waitFor();
@@ -154,6 +199,10 @@ public class Main {
                 } else {
                     System.out.println(parts[0] + ": command not found");
                 }
+            }
+
+            if (redirectBuiltin) {
+                out.close();
             }
         }
     }
