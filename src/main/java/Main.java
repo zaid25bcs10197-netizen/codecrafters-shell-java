@@ -38,10 +38,49 @@ public class Main {
         parser.setEscapeChars(new char[0]);
         parser.setQuoteChars(new char[0]);
 
+        Completer shellCompleter = new Completer() {
+            @Override
+            public void complete(LineReader reader, ParsedLine line, List<Candidate> candidates) {
+                String word = line.word();
+                Set<String> added = new HashSet<>();
+
+                for (String b : builtins) {
+                    if (b.equals("echo") || b.equals("exit") || b.equals("type") || b.equals("pwd") || b.equals("cd")) {
+                        if (b.startsWith(word)) {
+                            candidates.add(new Candidate(b));
+                            added.add(b);
+                        }
+                    }
+                }
+
+                String pathEnv = System.getenv("PATH");
+                if (pathEnv != null) {
+                    String[] dirs = pathEnv.split(Pattern.quote(File.pathSeparator));
+                    for (String dir : dirs) {
+                        File dirFile = new File(dir);
+                        if (dirFile.exists() && dirFile.isDirectory()) {
+                            File[] files = dirFile.listFiles();
+                            if (files != null) {
+                                for (File f : files) {
+                                    if (f.isFile() && f.canExecute()) {
+                                        String name = f.getName();
+                                        if (name.startsWith(word) && !added.contains(name)) {
+                                            candidates.add(new Candidate(name));
+                                            added.add(name);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        };
+
         Terminal terminal = TerminalBuilder.builder().system(true).build();
         LineReader reader = LineReaderBuilder.builder()
             .terminal(terminal)
-            .completer(new StringsCompleter("echo", "exit"))
+            .completer(shellCompleter)
             .parser(parser)
             .build();
 
