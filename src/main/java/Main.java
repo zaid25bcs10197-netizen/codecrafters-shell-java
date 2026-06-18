@@ -9,6 +9,10 @@ public class Main {
             System.out.print("$ ");
             // Read the command
             String cmd = sc.nextLine();
+            if (input.equals("exit")) {
+                // Exit the shell
+                break;
+            }
             // Print the error message
             System.out.println(cmd + ": command not found");
         }
