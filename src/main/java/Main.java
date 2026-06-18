@@ -60,7 +60,8 @@ public class Main {
                 if (executable != null) {
 
                     List<String> command = new ArrayList<>();
-                    command.add(executable);
+
+                    command.add(parts[0]); // program name, not full path
 
                     for (int i = 1; i < parts.length; i++) {
                         command.add(parts[i]);
@@ -68,10 +69,15 @@ public class Main {
 
                     try {
                         ProcessBuilder pb = new ProcessBuilder(command);
+
+                        // Make sure PATH is available so ProcessBuilder can find it
+                        pb.environment().put("PATH", System.getenv("PATH"));
+
                         pb.inheritIO();
 
                         Process process = pb.start();
                         process.waitFor();
+
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
