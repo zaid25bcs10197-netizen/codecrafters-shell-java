@@ -8,6 +8,24 @@ import org.jline.reader.impl.completer.*;
 import org.jline.utils.*;
 
 public class Main {
+    private static List<String> runCompleterScript(String scriptPath) {
+        List<String> candidates = new ArrayList<>();
+        try {
+            ProcessBuilder pb = new ProcessBuilder(scriptPath);
+            Process process = pb.start();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    candidates.add(line);
+                }
+            }
+            process.waitFor();
+        } catch (Exception e) {
+            // ignore
+        }
+        return candidates;
+    }
+
     private static String findExecutable(String command) {
         String pathEnv = System.getenv("PATH");
 
@@ -57,34 +75,48 @@ public class Main {
                 } else if (c == '\t') {
                     String current = sb.toString();
                     List<String> matches = new ArrayList<>();
+                    boolean usedCompleter = false;
                     
                     int lastSpaceIdx = current.lastIndexOf(' ');
                     String prefixToComplete;
                     
                     if (lastSpaceIdx != -1) {
                         prefixToComplete = current.substring(lastSpaceIdx + 1);
-                        int lastSlash = prefixToComplete.lastIndexOf('/');
-                        String dirPart;
-                        String filePart;
-                        if (lastSlash != -1) {
-                            dirPart = prefixToComplete.substring(0, lastSlash + 1);
-                            filePart = prefixToComplete.substring(lastSlash + 1);
+                        String commandPart = current.substring(0, lastSpaceIdx).trim();
+                        int firstSpace = commandPart.indexOf(' ');
+                        String commandName = firstSpace == -1 ? commandPart : commandPart.substring(0, firstSpace);
+
+                        if (completions.containsKey(commandName)) {
+                            usedCompleter = true;
+                            String scriptPath = completions.get(commandName);
+                            for (String candidate : runCompleterScript(scriptPath)) {
+                                if (candidate.startsWith(prefixToComplete)) {
+                                    matches.add(candidate);
+                                }
+                            }
                         } else {
-                            dirPart = "";
-                            filePart = prefixToComplete;
-                        }
-                        File searchDir = dirPart.isEmpty()
-                            ? new File(currentDir)
-                            : new File(currentDir, dirPart);
-                        File[] files = searchDir.listFiles();
-                        if (files != null) {
-                            for (File f : files) {
-                                if (f.getName().startsWith(filePart)) {
-                                    matches.add(dirPart + f.getName());
+                            int lastSlash = prefixToComplete.lastIndexOf('/');
+                            String dirPart;
+                            String filePart;
+                            if (lastSlash != -1) {
+                                dirPart = prefixToComplete.substring(0, lastSlash + 1);
+                                filePart = prefixToComplete.substring(lastSlash + 1);
+                            } else {
+                                dirPart = "";
+                                filePart = prefixToComplete;
+                            }
+                            File searchDir = dirPart.isEmpty()
+                                ? new File(currentDir)
+                                : new File(currentDir, dirPart);
+                            File[] files = searchDir.listFiles();
+                            if (files != null) {
+                                for (File f : files) {
+                                    if (f.getName().startsWith(filePart)) {
+                                        matches.add(dirPart + f.getName());
+                                    }
                                 }
                             }
                         }
-                        prefixToComplete = current.substring(lastSpaceIdx + 1);
                     } else {
                         prefixToComplete = current;
                         for (String builtin : builtins) {
@@ -119,9 +151,13 @@ public class Main {
                     
                     if (matches.size() == 1) {
                         String match = matches.get(0);
-                        // Determine if the match is a directory (for argument completions)
-                        File matchedFile = new File(currentDir, match);
-                        String suffix = matchedFile.isDirectory() ? "/" : " ";
+                        String suffix;
+                        if (usedCompleter) {
+                            suffix = " ";
+                        } else {
+                            File matchedFile = new File(currentDir, match);
+                            suffix = matchedFile.isDirectory() ? "/" : " ";
+                        }
                         String completion = match.substring(prefixToComplete.length()) + suffix;
                         sb.append(completion);
                         System.out.print(completion);
