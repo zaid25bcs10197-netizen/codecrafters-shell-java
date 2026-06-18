@@ -27,8 +27,9 @@ public class Main {
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
+        String currentDir = Paths.get("").toAbsolutePath().toString();
 
-        Set<String> builtins = Set.of("echo", "exit", "type", "pwd");
+        Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
 
         while (true) {
             System.out.print("$ ");
@@ -41,7 +42,15 @@ public class Main {
             } else if (parts[0].equals("echo")) {
                 System.out.println(input.substring(5));
             } else if (parts[0].equals("pwd")) {
-                System.out.println(Paths.get("").toAbsolutePath().toString());
+                System.out.println(currentDir);
+            } else if (parts[0].equals("cd")) {
+                String target = parts[1];
+                Path targetPath = Paths.get(target);
+                if (Files.exists(targetPath) && Files.isDirectory(targetPath)) {
+                    currentDir = targetPath.normalize().toString();
+                } else {
+                    System.out.println("cd: " + target + ": No such file or directory");
+                }
             } else if (parts[0].equals("type")) {
                 String command = parts[1];
 
@@ -71,6 +80,7 @@ public class Main {
 
                     try {
                         ProcessBuilder pb = new ProcessBuilder(command);
+                        pb.directory(new File(currentDir));
 
                         // Make sure PATH is available so ProcessBuilder can find it
                         pb.environment().put("PATH", System.getenv("PATH"));
