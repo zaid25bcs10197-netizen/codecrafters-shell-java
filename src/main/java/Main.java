@@ -2,6 +2,9 @@ import java.util.*;
 import java.io.*;
 import java.nio.file.*;
 import java.util.regex.Pattern;
+import org.jline.reader.*;
+import org.jline.terminal.*;
+import org.jline.reader.impl.completer.*;
 
 public class Main {
     private static String findExecutable(String command) {
@@ -25,51 +28,24 @@ public class Main {
         return null;
     }
 
-    private static String readInput() throws Exception {
-        StringBuilder sb = new StringBuilder();
-        int b;
-        while ((b = System.in.read()) != -1) {
-            char c = (char) b;
-            if (c == '\n') {
-                break;
-            } else if (c == '\t') {
-                String current = sb.toString();
-                List<String> matches = new ArrayList<>();
-                for (String builtin : Set.of("echo", "exit")) {
-                    if (builtin.startsWith(current)) {
-                        matches.add(builtin);
-                    }
-                }
-                if (matches.size() == 1) {
-                    String match = matches.get(0);
-                    String completion = match.substring(current.length()) + " ";
-                    sb.append(completion);
-                    System.out.print(completion);
-                } else {
-                    System.out.print("\007");
-                }
-            } else {
-                sb.append(c);
-            }
-        }
-        if (b == -1 && sb.length() == 0) {
-            System.exit(0);
-        }
-        String result = sb.toString();
-        if (result.endsWith("\r")) {
-            result = result.substring(0, result.length() - 1);
-        }
-        return result;
-    }
-
     public static void main(String[] args) throws Exception {
         String currentDir = Paths.get("").toAbsolutePath().toString();
 
         Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
 
+        Terminal terminal = TerminalBuilder.builder().system(true).build();
+        LineReader reader = LineReaderBuilder.builder()
+            .terminal(terminal)
+            .completer(new StringsCompleter("echo", "exit"))
+            .build();
+
         while (true) {
-            System.out.print("$ ");
-            String input = readInput();
+            String input;
+            try {
+                input = reader.readLine("$ ");
+            } catch (UserInterruptException | EndOfFileException e) {
+                break;
+            }
 
             List<String> partsList = new ArrayList<>();
             StringBuilder currentArg = new StringBuilder();
