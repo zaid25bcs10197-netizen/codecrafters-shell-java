@@ -5,7 +5,13 @@ public class Main {
         // TODO: Uncomment the code below to pass the first stage
         System.out.print("$ ");
         Scanner sc = new Scanner(System.in);
-        String cmd = sc.nextLine();
-        System.out.println(cmd + ": command not found");
+        while (true) {
+            // Display the prompt
+            System.out.print("$ ");
+            // Read the command
+            String cmd = sc.nextLine();
+            // Print the error message
+            System.out.println(cmd + ": command not found");
+        }
     }
 }
