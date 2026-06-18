@@ -34,6 +34,7 @@ public class Main {
         String currentDir = Paths.get("").toAbsolutePath().toString();
 
         Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd", "complete");
+        Map<String, String> completions = new HashMap<>();
 
         Terminal terminal = TerminalBuilder.builder().system(true).build();
         Attributes originalAttributes = terminal.enterRawMode();
@@ -360,9 +361,17 @@ public class Main {
                     }
                 }
             } else if (parts[0].equals("complete")) {
-                if (parts.length >= 3 && parts[1].equals("-p")) {
+                if (parts.length >= 4 && parts[1].equals("-C")) {
+                    String scriptPath = parts[2];
+                    String cmdName = parts[3];
+                    completions.put(cmdName, scriptPath);
+                } else if (parts.length >= 3 && parts[1].equals("-p")) {
                     String cmdName = parts[2];
-                    System.out.println("complete: " + cmdName + ": no completion specification");
+                    if (completions.containsKey(cmdName)) {
+                        System.out.println("complete -C '" + completions.get(cmdName) + "' " + cmdName);
+                    } else {
+                        System.out.println("complete: " + cmdName + ": no completion specification");
+                    }
                 }
             } else {
                 String executable = findExecutable(parts[0]);
