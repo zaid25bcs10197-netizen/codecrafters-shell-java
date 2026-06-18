@@ -35,12 +35,39 @@ public class Main {
             System.out.print("$ ");
             String input = scanner.nextLine();
 
-            String[] parts = input.split(" ");
+            List<String> partsList = new ArrayList<>();
+            StringBuilder currentArg = new StringBuilder();
+            boolean inSingleQuotes = false;
+            boolean inArg = false;
+
+            for (int i = 0; i < input.length(); i++) {
+                char c = input.charAt(i);
+                if (c == '\'') {
+                    inSingleQuotes = !inSingleQuotes;
+                    inArg = true;
+                } else if (c == ' ' && !inSingleQuotes) {
+                    if (inArg) {
+                        partsList.add(currentArg.toString());
+                        currentArg.setLength(0);
+                        inArg = false;
+                    }
+                } else {
+                    currentArg.append(c);
+                    inArg = true;
+                }
+            }
+            if (inArg) {
+                partsList.add(currentArg.toString());
+            }
+
+            String[] parts = partsList.toArray(new String[0]);
+            
+            if (parts.length == 0) continue;
 
             if (parts[0].equals("exit")) {
                 System.exit(0);
             } else if (parts[0].equals("echo")) {
-                System.out.println(input.substring(5));
+                System.out.println(String.join(" ", Arrays.copyOfRange(parts, 1, parts.length)));
             } else if (parts[0].equals("pwd")) {
                 System.out.println(currentDir);
             } else if (parts[0].equals("cd")) {
