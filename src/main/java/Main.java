@@ -1,24 +1,33 @@
-import java.util.Scanner;
+import java.util.*;
 
 public class Main {
-    public static void main(String[] args) throws Exception {
-        // TODO: Uncomment the code below to pass the first stage
-        Scanner sc = new Scanner(System.in);
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        Set<String> builtins = Set.of("echo", "exit", "type");
+
         while (true) {
-            // Display the prompt
             System.out.print("$ ");
-            // Read the command
-            String cmd = sc.nextLine();
-            if (cmd.equals("exit")) {
-                // Exit the shell
+            String input = scanner.nextLine();
+
+            String[] parts = input.split(" ");
+
+            if (parts[0].equals("exit")) {
                 break;
             }
-            // Print the error message
-            if (cmd.startsWith("echo ")) {
-                // Handle the echo command
-                System.out.println(cmd.substring(5));
-            } else {
-                System.out.println(cmd + ": command not found");
+
+            if (parts[0].equals("echo")) {
+                System.out.println(input.substring(5));
+            }
+
+            if (parts[0].equals("type")) {
+                String command = parts[1];
+
+                if (builtins.contains(command)) {
+                    System.out.println(command + " is a shell builtin");
+                } else {
+                    System.out.println(command + ": not found");
+                }
             }
         }
     }
