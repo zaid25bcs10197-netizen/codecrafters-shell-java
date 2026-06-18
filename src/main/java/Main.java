@@ -155,7 +155,13 @@ public class Main {
                                 System.out.print("\007");
                             } else {
                                 System.out.println();
-                                System.out.println(String.join("  ", matches));
+                                // Build display list: add '/' suffix for directories
+                                List<String> displayMatches = new ArrayList<>();
+                                for (String m : matches) {
+                                    File mf = new File(currentDir, m);
+                                    displayMatches.add(mf.isDirectory() ? m + "/" : m);
+                                }
+                                System.out.println(String.join("  ", displayMatches));
                                 System.out.print("$ " + sb.toString());
                                 tabCount = 0;
                             }
