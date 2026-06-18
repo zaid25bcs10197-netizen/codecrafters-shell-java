@@ -62,15 +62,28 @@ public class Main {
                     
                     if (lastSpaceIdx != -1) {
                         prefixToComplete = current.substring(lastSpaceIdx + 1);
-                        File currentDirObj = new File(currentDir);
-                        File[] files = currentDirObj.listFiles();
+                        int lastSlash = prefixToComplete.lastIndexOf('/');
+                        String dirPart;
+                        String filePart;
+                        if (lastSlash != -1) {
+                            dirPart = prefixToComplete.substring(0, lastSlash + 1);
+                            filePart = prefixToComplete.substring(lastSlash + 1);
+                        } else {
+                            dirPart = "";
+                            filePart = prefixToComplete;
+                        }
+                        File searchDir = dirPart.isEmpty()
+                            ? new File(currentDir)
+                            : new File(currentDir, dirPart);
+                        File[] files = searchDir.listFiles();
                         if (files != null) {
                             for (File f : files) {
-                                if (f.getName().startsWith(prefixToComplete)) {
-                                    matches.add(f.getName());
+                                if (f.getName().startsWith(filePart)) {
+                                    matches.add(dirPart + f.getName());
                                 }
                             }
                         }
+                        prefixToComplete = current.substring(lastSpaceIdx + 1);
                     } else {
                         prefixToComplete = current;
                         for (String builtin : builtins) {
