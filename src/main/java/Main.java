@@ -1,6 +1,27 @@
 import java.util.*;
 
 public class Main {
+    private static String findExecutable(String command) {
+        String pathEnv = System.getenv("PATH");
+
+        if (pathEnv == null) {
+            return null;
+        }
+
+        String[] directories = pathEnv.split(Pattern.quote(File.pathSeparator));
+
+        for (String dir : directories) {
+            Path candidate = Paths.get(dir, command);
+
+            if (Files.exists(candidate) &&
+                    Files.isExecutable(candidate)) {
+                return candidate.toAbsolutePath().toString();
+            }
+        }
+
+        return null;
+    }
+
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
@@ -22,7 +43,13 @@ public class Main {
                 if (builtins.contains(command)) {
                     System.out.println(command + " is a shell builtin");
                 } else {
-                    System.out.println(command + ": not found");
+                    String executable = findExecutable(command);
+
+                    if (executable != null) {
+                        System.out.println(command + " is " + executable);
+                    } else {
+                        System.out.println(command + ": not found");
+                    }
                 }
             } else {
                 System.out.println(parts[0] + ": command not found");
