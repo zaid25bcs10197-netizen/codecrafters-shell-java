@@ -9,7 +9,7 @@ public class Main {
             System.out.print("$ ");
             // Read the command
             String cmd = sc.nextLine();
-            if (input.equals("exit")) {
+            if (cmd.equals("exit")) {
                 // Exit the shell
                 break;
             }
