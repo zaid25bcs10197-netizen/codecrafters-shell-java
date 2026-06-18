@@ -1,6 +1,6 @@
 import java.util.*;
 import java.io.*;
-import java.nio.file.*;
+import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 import org.jline.reader.*;
 import org.jline.terminal.*;
@@ -8,10 +8,12 @@ import org.jline.reader.impl.completer.*;
 import org.jline.utils.*;
 
 public class Main {
-    private static List<String> runCompleterScript(String scriptPath, String commandName, String currentWord, String previousWord) {
+    private static List<String> runCompleterScript(String scriptPath, String commandName, String currentWord, String previousWord, String compLine, int compPoint) {
         List<String> candidates = new ArrayList<>();
         try {
             ProcessBuilder pb = new ProcessBuilder(scriptPath, commandName, currentWord, previousWord);
+            pb.environment().put("COMP_LINE", compLine);
+            pb.environment().put("COMP_POINT", String.valueOf(compPoint));
             Process process = pb.start();
             try (BufferedReader br = new BufferedReader(new java.io.InputStreamReader(process.getInputStream()))) {
                 String line;
@@ -91,7 +93,7 @@ public class Main {
                             String scriptPath = completions.get(commandName);
                             int prevSpaceIdx = commandPart.lastIndexOf(' ');
                             String previousWord = prevSpaceIdx == -1 ? "" : commandPart.substring(prevSpaceIdx + 1);
-                            for (String candidate : runCompleterScript(scriptPath, commandName, prefixToComplete, previousWord)) {
+                            for (String candidate : runCompleterScript(scriptPath, commandName, prefixToComplete, previousWord, current, current.getBytes(StandardCharsets.UTF_8).length)) {
                                 if (candidate.startsWith(prefixToComplete)) {
                                     matches.add(candidate);
                                 }
