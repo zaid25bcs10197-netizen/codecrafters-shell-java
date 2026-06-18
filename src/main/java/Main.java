@@ -29,14 +29,20 @@ public class Main {
     }
 
     public static void main(String[] args) throws Exception {
+        java.util.logging.Logger.getLogger("org.jline").setLevel(java.util.logging.Level.OFF);
         String currentDir = Paths.get("").toAbsolutePath().toString();
 
         Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
+
+        org.jline.reader.impl.DefaultParser parser = new org.jline.reader.impl.DefaultParser();
+        parser.setEscapeChars(new char[0]);
+        parser.setQuoteChars(new char[0]);
 
         Terminal terminal = TerminalBuilder.builder().system(true).build();
         LineReader reader = LineReaderBuilder.builder()
             .terminal(terminal)
             .completer(new StringsCompleter("echo", "exit"))
+            .parser(parser)
             .build();
 
         while (true) {
