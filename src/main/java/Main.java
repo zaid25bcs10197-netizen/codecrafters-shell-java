@@ -33,7 +33,7 @@ public class Main {
         java.util.logging.Logger.getLogger("org.jline").setLevel(java.util.logging.Level.OFF);
         String currentDir = Paths.get("").toAbsolutePath().toString();
 
-        Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
+        Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd", "complete");
 
         Terminal terminal = TerminalBuilder.builder().system(true).build();
         Attributes originalAttributes = terminal.enterRawMode();
