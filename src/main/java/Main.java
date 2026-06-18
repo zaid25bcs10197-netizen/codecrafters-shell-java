@@ -93,7 +93,10 @@ public class Main {
                             usedCompleter = true;
                             String scriptPath = completions.get(commandName);
                             int prevSpaceIdx = commandPart.lastIndexOf(' ');
-                            String previousWord = prevSpaceIdx == -1 ? "" : commandPart.substring(prevSpaceIdx + 1);
+                            String previousWord = "";
+                            if (!prefixToComplete.isEmpty()) {
+                                previousWord = prevSpaceIdx == -1 ? commandPart : commandPart.substring(prevSpaceIdx + 1);
+                            }
                             for (String candidate : runCompleterScript(scriptPath, commandName, prefixToComplete, previousWord, current, current.getBytes(StandardCharsets.UTF_8).length)) {
                                 if (candidate.startsWith(prefixToComplete)) {
                                     matches.add(candidate);
@@ -169,26 +172,28 @@ public class Main {
                         tabCount = 0;
                     } else if (matches.size() > 1) {
                         Collections.sort(matches);
-                        
-                        String lcp = matches.get(0);
-                        for (int i = 1; i < matches.size(); i++) {
-                            String s = matches.get(i);
-                            int j = 0;
-                            while (j < lcp.length() && j < s.length() && lcp.charAt(j) == s.charAt(j)) {
-                                j++;
-                            }
-                            lcp = lcp.substring(0, j);
-                        }
-                        
+
                         boolean completed = false;
-                        if (lcp.length() > prefixToComplete.length()) {
-                            String completion = lcp.substring(prefixToComplete.length());
-                            sb.append(completion);
-                            System.out.print(completion);
-                            current = sb.toString();
-                            completed = true;
+                        if (!usedCompleter) {
+                            String lcp = matches.get(0);
+                            for (int i = 1; i < matches.size(); i++) {
+                                String s = matches.get(i);
+                                int j = 0;
+                                while (j < lcp.length() && j < s.length() && lcp.charAt(j) == s.charAt(j)) {
+                                    j++;
+                                }
+                                lcp = lcp.substring(0, j);
+                            }
+
+                            if (lcp.length() > prefixToComplete.length()) {
+                                String completion = lcp.substring(prefixToComplete.length());
+                                sb.append(completion);
+                                System.out.print(completion);
+                                current = sb.toString();
+                                completed = true;
+                            }
                         }
-                        
+
                         if (completed) {
                             tabCount = 0;
                         } else {
@@ -197,13 +202,16 @@ public class Main {
                                 System.out.print("\007");
                             } else {
                                 System.out.println();
-                                // Build display list: add '/' suffix for directories
-                                List<String> displayMatches = new ArrayList<>();
-                                for (String m : matches) {
-                                    File mf = new File(currentDir, m);
-                                    displayMatches.add(mf.isDirectory() ? m + "/" : m);
+                                if (usedCompleter) {
+                                    System.out.println(String.join("  ", matches));
+                                } else {
+                                    List<String> displayMatches = new ArrayList<>();
+                                    for (String m : matches) {
+                                        File mf = new File(currentDir, m);
+                                        displayMatches.add(mf.isDirectory() ? m + "/" : m);
+                                    }
+                                    System.out.println(String.join("  ", displayMatches));
                                 }
-                                System.out.println(String.join("  ", displayMatches));
                                 System.out.print("$ " + sb.toString());
                                 tabCount = 0;
                             }
