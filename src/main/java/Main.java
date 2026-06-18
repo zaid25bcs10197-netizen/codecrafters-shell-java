@@ -57,27 +57,44 @@ public class Main {
                     String current = sb.toString();
                     List<String> matches = new ArrayList<>();
                     
-                    for (String builtin : builtins) {
-                        if (builtin.startsWith(current)) {
-                            matches.add(builtin);
-                        }
-                    }
+                    int lastSpaceIdx = current.lastIndexOf(' ');
+                    String prefixToComplete;
                     
-                    String pathEnv = System.getenv("PATH");
-                    if (pathEnv != null) {
-                        Set<String> added = new HashSet<>(matches);
-                        String[] dirs = pathEnv.split(Pattern.quote(File.pathSeparator));
-                        for (String dir : dirs) {
-                            File dirFile = new File(dir);
-                            if (dirFile.exists() && dirFile.isDirectory()) {
-                                File[] files = dirFile.listFiles();
-                                if (files != null) {
-                                    for (File f : files) {
-                                        if (f.isFile() && f.canExecute()) {
-                                            String name = f.getName();
-                                            if (name.startsWith(current) && !added.contains(name)) {
-                                                matches.add(name);
-                                                added.add(name);
+                    if (lastSpaceIdx != -1) {
+                        prefixToComplete = current.substring(lastSpaceIdx + 1);
+                        File currentDirObj = new File(currentDir);
+                        File[] files = currentDirObj.listFiles();
+                        if (files != null) {
+                            for (File f : files) {
+                                if (f.getName().startsWith(prefixToComplete)) {
+                                    matches.add(f.getName());
+                                }
+                            }
+                        }
+                    } else {
+                        prefixToComplete = current;
+                        for (String builtin : builtins) {
+                            if (builtin.startsWith(prefixToComplete)) {
+                                matches.add(builtin);
+                            }
+                        }
+                        
+                        String pathEnv = System.getenv("PATH");
+                        if (pathEnv != null) {
+                            Set<String> added = new HashSet<>(matches);
+                            String[] dirs = pathEnv.split(Pattern.quote(File.pathSeparator));
+                            for (String dir : dirs) {
+                                File dirFile = new File(dir);
+                                if (dirFile.exists() && dirFile.isDirectory()) {
+                                    File[] files = dirFile.listFiles();
+                                    if (files != null) {
+                                        for (File f : files) {
+                                            if (f.isFile() && f.canExecute()) {
+                                                String name = f.getName();
+                                                if (name.startsWith(prefixToComplete) && !added.contains(name)) {
+                                                    matches.add(name);
+                                                    added.add(name);
+                                                }
                                             }
                                         }
                                     }
@@ -88,7 +105,7 @@ public class Main {
                     
                     if (matches.size() == 1) {
                         String match = matches.get(0);
-                        String completion = match.substring(current.length()) + " ";
+                        String completion = match.substring(prefixToComplete.length()) + " ";
                         sb.append(completion);
                         System.out.print(completion);
                         tabCount = 0;
@@ -106,8 +123,8 @@ public class Main {
                         }
                         
                         boolean completed = false;
-                        if (lcp.length() > current.length()) {
-                            String completion = lcp.substring(current.length());
+                        if (lcp.length() > prefixToComplete.length()) {
+                            String completion = lcp.substring(prefixToComplete.length());
                             sb.append(completion);
                             System.out.print(completion);
                             current = sb.toString();
