@@ -5,6 +5,7 @@ import java.util.regex.Pattern;
 import org.jline.reader.*;
 import org.jline.terminal.*;
 import org.jline.reader.impl.completer.*;
+import org.jline.utils.*;
 
 public class Main {
     private static String findExecutable(String command) {
@@ -34,66 +35,116 @@ public class Main {
 
         Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
 
-        org.jline.reader.impl.DefaultParser parser = new org.jline.reader.impl.DefaultParser();
-        parser.setEscapeChars(new char[0]);
-        parser.setQuoteChars(new char[0]);
+        Terminal terminal = TerminalBuilder.builder().system(true).build();
+        Attributes originalAttributes = terminal.enterRawMode();
+        NonBlockingReader reader = terminal.reader();
 
-        Completer shellCompleter = new Completer() {
-            @Override
-            public void complete(LineReader reader, ParsedLine line, List<Candidate> candidates) {
-                String word = line.word();
-                Set<String> added = new HashSet<>();
-
-                for (String b : builtins) {
-                    if (b.equals("echo") || b.equals("exit") || b.equals("type") || b.equals("pwd") || b.equals("cd")) {
-                        if (b.startsWith(word)) {
-                            candidates.add(new Candidate(b));
-                            added.add(b);
+        while (true) {
+            System.out.print("$ ");
+            StringBuilder sb = new StringBuilder();
+            int b;
+            int tabCount = 0;
+            while (true) {
+                b = reader.read();
+                if (b == -1) {
+                    System.exit(0);
+                }
+                char c = (char) b;
+                if (c == '\n' || c == '\r') {
+                    System.out.println();
+                    break;
+                } else if (c == '\t') {
+                    String current = sb.toString();
+                    List<String> matches = new ArrayList<>();
+                    
+                    for (String builtin : builtins) {
+                        if (builtin.startsWith(current)) {
+                            matches.add(builtin);
                         }
                     }
-                }
-
-                String pathEnv = System.getenv("PATH");
-                if (pathEnv != null) {
-                    String[] dirs = pathEnv.split(Pattern.quote(File.pathSeparator));
-                    for (String dir : dirs) {
-                        File dirFile = new File(dir);
-                        if (dirFile.exists() && dirFile.isDirectory()) {
-                            File[] files = dirFile.listFiles();
-                            if (files != null) {
-                                for (File f : files) {
-                                    if (f.isFile() && f.canExecute()) {
-                                        String name = f.getName();
-                                        if (name.startsWith(word) && !added.contains(name)) {
-                                            candidates.add(new Candidate(name));
-                                            added.add(name);
+                    
+                    String pathEnv = System.getenv("PATH");
+                    if (pathEnv != null) {
+                        Set<String> added = new HashSet<>(matches);
+                        String[] dirs = pathEnv.split(Pattern.quote(File.pathSeparator));
+                        for (String dir : dirs) {
+                            File dirFile = new File(dir);
+                            if (dirFile.exists() && dirFile.isDirectory()) {
+                                File[] files = dirFile.listFiles();
+                                if (files != null) {
+                                    for (File f : files) {
+                                        if (f.isFile() && f.canExecute()) {
+                                            String name = f.getName();
+                                            if (name.startsWith(current) && !added.contains(name)) {
+                                                matches.add(name);
+                                                added.add(name);
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
                     }
+                    
+                    if (matches.size() == 1) {
+                        String match = matches.get(0);
+                        String completion = match.substring(current.length()) + " ";
+                        sb.append(completion);
+                        System.out.print(completion);
+                        tabCount = 0;
+                    } else if (matches.size() > 1) {
+                        Collections.sort(matches);
+                        
+                        String lcp = matches.get(0);
+                        for (int i = 1; i < matches.size(); i++) {
+                            String s = matches.get(i);
+                            int j = 0;
+                            while (j < lcp.length() && j < s.length() && lcp.charAt(j) == s.charAt(j)) {
+                                j++;
+                            }
+                            lcp = lcp.substring(0, j);
+                        }
+                        
+                        if (lcp.length() > current.length()) {
+                            String completion = lcp.substring(current.length());
+                            sb.append(completion);
+                            System.out.print(completion);
+                            current = sb.toString();
+                        }
+                        
+                        tabCount++;
+                        if (tabCount == 1) {
+                            System.out.print("\007");
+                        } else {
+                            System.out.println();
+                            System.out.println(String.join("  ", matches));
+                            System.out.print("$ " + sb.toString());
+                            tabCount = 0;
+                        }
+                    } else {
+                        System.out.print("\007");
+                        tabCount = 0;
+                    }
+                } else if (c == 127 || c == '\b') {
+                    if (sb.length() > 0) {
+                        sb.deleteCharAt(sb.length() - 1);
+                        System.out.print("\b \b");
+                    }
+                    tabCount = 0;
+                } else if (c == 3) {
+                    terminal.setAttributes(originalAttributes);
+                    System.exit(0);
+                } else if (c == 4 && sb.length() == 0) {
+                    terminal.setAttributes(originalAttributes);
+                    System.exit(0);
+                } else {
+                    sb.append(c);
+                    System.out.print(c);
+                    tabCount = 0;
                 }
             }
-        };
-
-        Terminal terminal = TerminalBuilder.builder().system(true).build();
-        LineReader reader = LineReaderBuilder.builder()
-            .terminal(terminal)
-            .completer(shellCompleter)
-            .parser(parser)
-            .option(LineReader.Option.LIST_AMBIGUOUS, false)
-            .option(LineReader.Option.AUTO_MENU, false)
-            .option(LineReader.Option.AUTO_LIST, false)
-            .build();
-
-        while (true) {
-            String input;
-            try {
-                input = reader.readLine("$ ");
-            } catch (UserInterruptException | EndOfFileException e) {
-                break;
-            }
+            
+            String input = sb.toString();
 
             List<String> partsList = new ArrayList<>();
             StringBuilder currentArg = new StringBuilder();
