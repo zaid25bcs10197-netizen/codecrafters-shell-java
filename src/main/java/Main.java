@@ -45,7 +45,7 @@ public class Main {
                 System.out.println(currentDir);
             } else if (parts[0].equals("cd")) {
                 String target = parts[1];
-                Path targetPath = Paths.get(target);
+                Path targetPath = Paths.get(currentDir).resolve(target).normalize();
                 if (Files.exists(targetPath) && Files.isDirectory(targetPath)) {
                     currentDir = targetPath.normalize().toString();
                 } else {
