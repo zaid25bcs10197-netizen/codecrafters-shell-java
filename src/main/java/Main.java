@@ -13,7 +13,7 @@ public class Main {
         try {
             ProcessBuilder pb = new ProcessBuilder(scriptPath);
             Process process = pb.start();
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+            try (BufferedReader br = new BufferedReader(new java.io.InputStreamReader(process.getInputStream()))) {
                 String line;
                 while ((line = br.readLine()) != null) {
                     candidates.add(line);
