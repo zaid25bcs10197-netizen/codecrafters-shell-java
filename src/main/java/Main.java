@@ -359,6 +359,11 @@ public class Main {
                         }
                     }
                 }
+            } else if (parts[0].equals("complete")) {
+                if (parts.length >= 3 && parts[1].equals("-p")) {
+                    String cmdName = parts[2];
+                    System.out.println("complete: " + cmdName + ": no completion specification");
+                }
             } else {
                 String executable = findExecutable(parts[0]);
 
