@@ -49,6 +49,21 @@ public class Main {
                         i++;
                         inArg = true;
                     }
+                } else if (c == '\\' && inDoubleQuotes) {
+                    if (i + 1 < input.length()) {
+                        char next = input.charAt(i + 1);
+                        if (next == '"' || next == '\\' || next == '$' || next == '`') {
+                            currentArg.append(next);
+                            i++;
+                            inArg = true;
+                        } else {
+                            currentArg.append(c);
+                            inArg = true;
+                        }
+                    } else {
+                        currentArg.append(c);
+                        inArg = true;
+                    }
                 } else if (c == '\'' && !inDoubleQuotes) {
                     inSingleQuotes = !inSingleQuotes;
                     inArg = true;
