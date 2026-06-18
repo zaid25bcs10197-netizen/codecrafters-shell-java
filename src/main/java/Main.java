@@ -18,7 +18,7 @@ public class Main {
 
             if (Files.exists(candidate) &&
                     Files.isExecutable(candidate)) {
-                return candidate.toAbsolutePath().toString();
+                return candidate.toString();
             }
         }
 
@@ -28,7 +28,7 @@ public class Main {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
-        Set<String> builtins = Set.of("echo", "exit", "type");
+        Set<String> builtins = Set.of("echo", "exit", "type", "pwd");
 
         while (true) {
             System.out.print("$ ");
@@ -40,6 +40,8 @@ public class Main {
                 System.exit(0);
             } else if (parts[0].equals("echo")) {
                 System.out.println(input.substring(5));
+            } else if (parts[0].equals("pwd")) {
+                System.out.println(Paths.get("").toAbsolutePath().toString());
             } else if (parts[0].equals("type")) {
                 String command = parts[1];
 
