@@ -90,18 +90,23 @@ public class Main {
             if (parts.length == 0) continue;
 
             String outFile = null;
-            int redirectIndex = -1;
+            String errFile = null;
+            int redirectIndex = parts.length;
             for (int i = 0; i < parts.length; i++) {
                 if (parts[i].equals(">") || parts[i].equals("1>")) {
-                    redirectIndex = i;
+                    if (redirectIndex == parts.length) redirectIndex = i;
                     if (i + 1 < parts.length) {
                         outFile = parts[i + 1];
                     }
-                    break;
+                } else if (parts[i].equals("2>")) {
+                    if (redirectIndex == parts.length) redirectIndex = i;
+                    if (i + 1 < parts.length) {
+                        errFile = parts[i + 1];
+                    }
                 }
             }
 
-            if (redirectIndex != -1) {
+            if (redirectIndex != parts.length) {
                 String[] newParts = new String[redirectIndex];
                 System.arraycopy(parts, 0, newParts, 0, redirectIndex);
                 parts = newParts;
@@ -114,6 +119,15 @@ public class Main {
                 if (file.getParentFile() != null && !file.getParentFile().exists()) {
                     file.getParentFile().mkdirs();
                 }
+            }
+            if (errFile != null) {
+                File file = new File(errFile);
+                if (file.getParentFile() != null && !file.getParentFile().exists()) {
+                    file.getParentFile().mkdirs();
+                }
+                try {
+                    new FileOutputStream(file).close();
+                } catch (Exception e) {}
             }
 
             PrintStream out = System.out;
@@ -145,7 +159,13 @@ public class Main {
                 if (Files.exists(targetPath) && Files.isDirectory(targetPath)) {
                     currentDir = targetPath.normalize().toString();
                 } else {
-                    System.out.println("cd: " + target + ": No such file or directory");
+                    if (errFile != null) {
+                        try (PrintStream errStream = new PrintStream(new FileOutputStream(errFile, true))) {
+                            errStream.println("cd: " + target + ": No such file or directory");
+                        } catch (Exception e) {}
+                    } else {
+                        System.out.println("cd: " + target + ": No such file or directory");
+                    }
                 }
             } else if (parts[0].equals("type")) {
                 String command = parts[1];
@@ -158,7 +178,13 @@ public class Main {
                     if (executable != null) {
                         out.println(command + " is " + executable);
                     } else {
-                        System.out.println(command + ": not found");
+                        if (errFile != null) {
+                            try (PrintStream errStream = new PrintStream(new FileOutputStream(errFile, true))) {
+                                errStream.println(command + ": not found");
+                            } catch (Exception e) {}
+                        } else {
+                            System.out.println(command + ": not found");
+                        }
                     }
                 }
             } else {
@@ -183,11 +209,17 @@ public class Main {
 
                         if (outFile != null) {
                             pb.redirectOutput(new File(outFile));
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                            pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                         } else {
-                            pb.inheritIO();
+                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                         }
+                        
+                        if (errFile != null) {
+                            pb.redirectError(new File(errFile));
+                        } else {
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        }
+
+                        pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
 
                         Process process = pb.start();
                         process.waitFor();
@@ -197,7 +229,13 @@ public class Main {
                     }
 
                 } else {
-                    System.out.println(parts[0] + ": command not found");
+                    if (errFile != null) {
+                        try (PrintStream errStream = new PrintStream(new FileOutputStream(errFile, true))) {
+                            errStream.println(parts[0] + ": command not found");
+                        } catch (Exception e) {}
+                    } else {
+                        System.out.println(parts[0] + ": command not found");
+                    }
                 }
             }
 
