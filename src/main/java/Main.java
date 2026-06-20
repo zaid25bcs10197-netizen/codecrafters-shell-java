@@ -384,33 +384,88 @@ public class Main {
                 if (!stage.isEmpty()) stages.add(stage);
 
                 if (stages.size() >= 2) {
-                    List<ProcessBuilder> builders = new ArrayList<>();
-                    boolean pipeOk = true;
-                    for (List<String> s : stages) {
-                        if (s.isEmpty() || findExecutable(s.get(0)) == null) {
-                            System.err.println(s.isEmpty() ? "pipeline: empty stage" : s.get(0) + ": command not found");
-                            pipeOk = false; break;
+                    List<String> lastStage = stages.get(stages.size() - 1);
+                    String lastCmd = lastStage.isEmpty() ? "" : lastStage.get(0);
+                    // Pure builtin = in builtins set but no external executable found
+                    boolean lastIsBuiltin = builtins.contains(lastCmd) && findExecutable(lastCmd) == null;
+
+                    if (lastIsBuiltin) {
+                        // Run prior stages as external pipeline, discarding their final output
+                        // (builtins don't read stdin, so we just need them to not block)
+                        if (stages.size() > 1) {
+                            List<List<String>> prior = stages.subList(0, stages.size() - 1);
+                            List<ProcessBuilder> pbs = new ArrayList<>();
+                            boolean ok = true;
+                            for (List<String> s : prior) {
+                                if (s.isEmpty() || findExecutable(s.get(0)) == null) { ok = false; break; }
+                                ProcessBuilder pb = new ProcessBuilder(s);
+                                pb.directory(new File(currentDir));
+                                pb.environment().put("PATH", System.getenv("PATH"));
+                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                                pbs.add(pb);
+                            }
+                            if (ok && !pbs.isEmpty()) {
+                                pbs.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
+                                pbs.get(pbs.size() - 1).redirectOutput(ProcessBuilder.Redirect.DISCARD);
+                                List<Process> procs = ProcessBuilder.startPipeline(pbs);
+                                // Let prior stages finish (they drain quickly since output is discarded)
+                                for (Process proc : procs) proc.waitFor();
+                            }
                         }
-                        ProcessBuilder pb = new ProcessBuilder(s);
-                        pb.directory(new File(currentDir));
-                        pb.environment().put("PATH", System.getenv("PATH"));
-                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        builders.add(pb);
-                    }
-                    if (pipeOk) {
-                        builders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
-                        ProcessBuilder last = builders.get(builders.size() - 1);
-                        if (outFile != null) {
-                            File f = new File(outFile);
-                            if (appendOut) last.redirectOutput(ProcessBuilder.Redirect.appendTo(f));
-                            else          last.redirectOutput(ProcessBuilder.Redirect.to(f));
-                        } else {
-                            last.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        // Execute the builtin last stage
+                        String[] bp = lastStage.toArray(new String[0]);
+                        if (lastCmd.equals("type") && bp.length > 1) {
+                            String arg = bp[1];
+                            if (builtins.contains(arg)) out.println(arg + " is a shell builtin");
+                            else {
+                                String exec = findExecutable(arg);
+                                if (exec != null) out.println(arg + " is " + exec);
+                                else out.println(arg + ": not found");
+                            }
+                        } else if (lastCmd.equals("echo")) {
+                            out.println(String.join(" ", Arrays.copyOfRange(bp, 1, bp.length)));
+                        } else if (lastCmd.equals("pwd")) {
+                            out.println(currentDir);
+                        } else if (lastCmd.equals("jobs")) {
+                            for (int i = 0; i < jobProcs.size(); i++) {
+                                boolean done = !jobProcs.get(i).isAlive();
+                                String s2 = done ? "Done" : "Running";
+                                String mk = (i == jobProcs.size() - 1) ? "+" : (i == jobProcs.size() - 2 ? "-" : " ");
+                                String cm = done ? jobCmds.get(i).replaceFirst("\\s*&\\s*$", "") : jobCmds.get(i);
+                                out.println("[" + jobList.get(i)[0] + "]" + mk + "  " + s2 + "                 " + cm);
+                            }
                         }
-                        List<Process> procs = ProcessBuilder.startPipeline(builders);
-                        procs.get(procs.size() - 1).waitFor();
-                        for (int i = 0; i < procs.size() - 1; i++) {
-                            if (procs.get(i).isAlive()) procs.get(i).destroyForcibly();
+                        // exit, cd etc. in pipelines are unusual — ignore here
+                    } else {
+                        // All-external pipeline
+                        List<ProcessBuilder> builders = new ArrayList<>();
+                        boolean pipeOk = true;
+                        for (List<String> s : stages) {
+                            if (s.isEmpty() || findExecutable(s.get(0)) == null) {
+                                System.err.println(s.isEmpty() ? "pipeline: empty stage" : s.get(0) + ": command not found");
+                                pipeOk = false; break;
+                            }
+                            ProcessBuilder pb = new ProcessBuilder(s);
+                            pb.directory(new File(currentDir));
+                            pb.environment().put("PATH", System.getenv("PATH"));
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            builders.add(pb);
+                        }
+                        if (pipeOk) {
+                            builders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
+                            ProcessBuilder last = builders.get(builders.size() - 1);
+                            if (outFile != null) {
+                                File f = new File(outFile);
+                                if (appendOut) last.redirectOutput(ProcessBuilder.Redirect.appendTo(f));
+                                else          last.redirectOutput(ProcessBuilder.Redirect.to(f));
+                            } else {
+                                last.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            }
+                            List<Process> procs = ProcessBuilder.startPipeline(builders);
+                            procs.get(procs.size() - 1).waitFor();
+                            for (int i = 0; i < procs.size() - 1; i++) {
+                                if (procs.get(i).isAlive()) procs.get(i).destroyForcibly();
+                            }
                         }
                     }
                 }
