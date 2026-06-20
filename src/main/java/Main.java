@@ -71,7 +71,8 @@ public class Main {
             for (int i = jobProcs.size() - 1; i >= 0; i--) {
                 Process jp = jobProcs.get(i);
                 if (!jp.isAlive()) {
-                    System.out.println("[" + jobList.get(i)[0] + "]+  Done                    " + jobCmds.get(i));
+                    String doneCmd = jobCmds.get(i).replaceFirst("\\s*&\\s*$", "");
+                    System.out.println("[" + jobList.get(i)[0] + "]+  Done                 " + doneCmd);
                     jobProcs.remove(i);
                     jobList.remove(i);
                     jobCmds.remove(i);
@@ -458,9 +459,12 @@ public class Main {
                 } else {
                     for (int i = 0; i < jobProcs.size(); i++) {
                         Process jp = jobProcs.get(i);
-                        String status = jp.isAlive() ? "Running" : "Done";
+                        boolean done = !jp.isAlive();
+                        String status = done ? "Done" : "Running";
                         String marker = (i == jobProcs.size() - 1) ? "+" : (i == jobProcs.size() - 2 ? "-" : " ");
-                        out.println("[" + jobList.get(i)[0] + "]" + marker + "  " + String.format("%-24s", status) + jobCmds.get(i));
+                        // 17 fixed spaces after status (Done=4+17=21, Running=7+17=24)
+                        String cmd = done ? jobCmds.get(i).replaceFirst("\\s*&\\s*$", "") : jobCmds.get(i);
+                        out.println("[" + jobList.get(i)[0] + "]" + marker + "  " + status + "                 " + cmd);
                     }
                 }
             } else {
