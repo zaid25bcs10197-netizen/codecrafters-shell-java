@@ -9,6 +9,10 @@ import org.jline.reader.impl.completer.*;
 import org.jline.utils.*;
 
 public class Main {
+    private static final List<int[]> jobList = new ArrayList<>(); // [jobNumber, pid]
+    private static final List<String> jobCmds = new ArrayList<>();
+    private static final List<Process> jobProcs = new ArrayList<>();
+    private static int nextJobNumber = 1;
     private static List<String> runCompleterScript(String scriptPath, String commandName, String currentWord,
             String previousWord, String compLine, int compPoint) {
         List<String> candidates = new ArrayList<>();
@@ -55,7 +59,7 @@ public class Main {
         java.util.logging.Logger.getLogger("org.jline").setLevel(java.util.logging.Level.OFF);
         String currentDir = Paths.get("").toAbsolutePath().toString();
 
-        Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd", "complete");
+        Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd", "complete", "jobs");
         Map<String, String> completions = new HashMap<>();
 
         Terminal terminal = TerminalBuilder.builder().system(true).build();
@@ -63,6 +67,17 @@ public class Main {
         NonBlockingReader reader = terminal.reader();
 
         while (true) {
+            // Reap finished background jobs and print Done notices
+            for (int i = jobProcs.size() - 1; i >= 0; i--) {
+                Process jp = jobProcs.get(i);
+                if (!jp.isAlive()) {
+                    System.out.println("[" + jobList.get(i)[0] + "]+  Done                    " + jobCmds.get(i));
+                    jobProcs.remove(i);
+                    jobList.remove(i);
+                    jobCmds.remove(i);
+                }
+            }
+
             System.out.print("$ ");
             StringBuilder sb = new StringBuilder();
             int b;
@@ -437,6 +452,17 @@ public class Main {
                     String cmdName = parts[2];
                     completions.remove(cmdName); // no output on success; no-op if not registered
                 }
+            } else if (parts[0].equals("jobs")) {
+                if (jobProcs.isEmpty()) {
+                    // no output
+                } else {
+                    for (int i = 0; i < jobProcs.size(); i++) {
+                        Process jp = jobProcs.get(i);
+                        String status = jp.isAlive() ? "Running" : "Done";
+                        String marker = (i == jobProcs.size() - 1) ? "+" : (i == jobProcs.size() - 2 ? "-" : " ");
+                        out.println("[" + jobList.get(i)[0] + "]" + marker + "  " + String.format("%-24s", status) + jobCmds.get(i));
+                    }
+                }
             } else {
                 String executable = findExecutable(parts[0]);
 
@@ -479,8 +505,20 @@ public class Main {
 
                         pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
 
+                        // Check for background execution (&)
+                        String originalInput = input.trim();
+                        boolean runInBackground = originalInput.endsWith("&");
+
                         Process process = pb.start();
-                        process.waitFor();
+                        if (runInBackground) {
+                            int jn = nextJobNumber++;
+                            jobList.add(new int[]{jn, (int) process.pid()});
+                            jobCmds.add(originalInput);
+                            jobProcs.add(process);
+                            System.out.println("[" + jn + "] " + process.pid());
+                        } else {
+                            process.waitFor();
+                        }
 
                     } catch (Exception e) {
                         e.printStackTrace();
