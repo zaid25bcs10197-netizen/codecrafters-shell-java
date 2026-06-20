@@ -364,10 +364,62 @@ public class Main {
                 parts = newParts;
             }
 
-            if (parts.length == 0)
+            if (parts.length == 0) continue;
+
+            // ── Pipeline handling ──────────────────────────────────────────
+            boolean hasPipe = false;
+            for (String p : parts) { if (p.equals("|")) { hasPipe = true; break; } }
+
+            if (hasPipe) {
+                // Split parts into stages
+                List<List<String>> stages = new ArrayList<>();
+                List<String> stage = new ArrayList<>();
+                for (String p : parts) {
+                    if (p.equals("|")) {
+                        if (!stage.isEmpty()) { stages.add(stage); stage = new ArrayList<>(); }
+                    } else {
+                        stage.add(p);
+                    }
+                }
+                if (!stage.isEmpty()) stages.add(stage);
+
+                if (stages.size() >= 2) {
+                    List<ProcessBuilder> builders = new ArrayList<>();
+                    boolean pipeOk = true;
+                    for (List<String> s : stages) {
+                        if (s.isEmpty() || findExecutable(s.get(0)) == null) {
+                            System.err.println(s.isEmpty() ? "pipeline: empty stage" : s.get(0) + ": command not found");
+                            pipeOk = false; break;
+                        }
+                        ProcessBuilder pb = new ProcessBuilder(s);
+                        pb.directory(new File(currentDir));
+                        pb.environment().put("PATH", System.getenv("PATH"));
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        builders.add(pb);
+                    }
+                    if (pipeOk) {
+                        builders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
+                        ProcessBuilder last = builders.get(builders.size() - 1);
+                        if (outFile != null) {
+                            File f = new File(outFile);
+                            if (appendOut) last.redirectOutput(ProcessBuilder.Redirect.appendTo(f));
+                            else          last.redirectOutput(ProcessBuilder.Redirect.to(f));
+                        } else {
+                            last.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        }
+                        List<Process> procs = ProcessBuilder.startPipeline(builders);
+                        procs.get(procs.size() - 1).waitFor();
+                        for (int i = 0; i < procs.size() - 1; i++) {
+                            if (procs.get(i).isAlive()) procs.get(i).destroyForcibly();
+                        }
+                    }
+                }
                 continue;
+            }
+            // ── End pipeline handling ──────────────────────────────────────
 
             if (outFile != null) {
+
                 File file = new File(outFile);
                 if (file.getParentFile() != null && !file.getParentFile().exists()) {
                     file.getParentFile().mkdirs();
