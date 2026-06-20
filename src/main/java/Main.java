@@ -464,7 +464,13 @@ public class Main {
                     }
                 }
             } else {
-                String executable = findExecutable(parts[0]);
+                // Detect & strip trailing & token for background execution
+                boolean runInBackground = parts.length > 0 && parts[parts.length - 1].equals("&");
+                if (runInBackground) {
+                    parts = Arrays.copyOfRange(parts, 0, parts.length - 1);
+                }
+
+                String executable = parts.length > 0 ? findExecutable(parts[0]) : null;
 
                 if (executable != null) {
 
@@ -505,9 +511,8 @@ public class Main {
 
                         pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
 
-                        // Check for background execution (&)
+                        // originalInput for job display (keep & suffix)
                         String originalInput = input.trim();
-                        boolean runInBackground = originalInput.endsWith("&");
 
                         Process process = pb.start();
                         if (runInBackground) {
