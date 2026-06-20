@@ -1,12 +1,25 @@
-import java.util.*;
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
-import org.jline.reader.*;
-import org.jline.terminal.*;
-import org.jline.reader.impl.completer.*;
-import org.jline.utils.*;
+
+import org.jline.terminal.Attributes;
+import org.jline.terminal.Terminal;
+import org.jline.terminal.TerminalBuilder;
+import org.jline.utils.NonBlockingReader;
 
 public class Main {
     private static final List<int[]> jobList = new ArrayList<>(); // [jobNumber, pid]
@@ -500,18 +513,6 @@ public class Main {
                 try {
                     new FileOutputStream(file, appendErr).close();
                 } catch (Exception e) {
-                }
-            }
-
-            PrintStream out = System.out;
-            boolean redirectBuiltin = false;
-            if (outFile != null && builtins.contains(parts[0])) {
-                try {
-                    out = new PrintStream(new FileOutputStream(outFile, appendOut));
-                    redirectBuiltin = true;
-                } catch (Exception e) {
-                    System.out.println("Error opening file");
-                    continue;
                 }
             }
 
