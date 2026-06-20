@@ -12,7 +12,13 @@ public class Main {
     private static final List<int[]> jobList = new ArrayList<>(); // [jobNumber, pid]
     private static final List<String> jobCmds = new ArrayList<>();
     private static final List<Process> jobProcs = new ArrayList<>();
-    private static int nextJobNumber = 1;
+
+    private static int getNextJobNumber() {
+        if (jobList.isEmpty()) return 1;
+        int max = 0;
+        for (int[] entry : jobList) max = Math.max(max, entry[0]);
+        return max + 1;
+    }
     private static List<String> runCompleterScript(String scriptPath, String commandName, String currentWord,
             String previousWord, String compLine, int compPoint) {
         List<String> candidates = new ArrayList<>();
@@ -529,7 +535,7 @@ public class Main {
 
                         Process process = pb.start();
                         if (runInBackground) {
-                            int jn = nextJobNumber++;
+                            int jn = getNextJobNumber();
                             jobList.add(new int[]{jn, (int) process.pid()});
                             jobCmds.add(originalInput);
                             jobProcs.add(process);
