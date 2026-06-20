@@ -433,6 +433,9 @@ public class Main {
                     } else {
                         System.out.println("complete: " + cmdName + ": no completion specification");
                     }
+                } else if (parts.length >= 3 && parts[1].equals("-r")) {
+                    String cmdName = parts[2];
+                    completions.remove(cmdName); // no output on success; no-op if not registered
                 }
             } else {
                 String executable = findExecutable(parts[0]);
