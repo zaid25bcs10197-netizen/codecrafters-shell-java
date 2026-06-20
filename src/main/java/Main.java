@@ -366,6 +366,18 @@ public class Main {
 
             if (parts.length == 0) continue;
 
+            PrintStream out = System.out;
+            boolean redirectBuiltin = false;
+            if (outFile != null && builtins.contains(parts[0])) {
+                try {
+                    out = new PrintStream(new FileOutputStream(outFile, appendOut));
+                    redirectBuiltin = true;
+                } catch (Exception e) {
+                    System.out.println("Error opening file");
+                    continue;
+                }
+            }
+
             // ── Pipeline handling ──────────────────────────────────────────
             boolean hasPipe = false;
             for (String p : parts) { if (p.equals("|")) { hasPipe = true; break; } }
