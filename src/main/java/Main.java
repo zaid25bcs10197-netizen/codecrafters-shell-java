@@ -457,6 +457,7 @@ public class Main {
                 if (jobProcs.isEmpty()) {
                     // no output
                 } else {
+                    List<Integer> toRemove = new ArrayList<>();
                     for (int i = 0; i < jobProcs.size(); i++) {
                         Process jp = jobProcs.get(i);
                         boolean done = !jp.isAlive();
@@ -465,6 +466,14 @@ public class Main {
                         // 17 fixed spaces after status (Done=4+17=21, Running=7+17=24)
                         String cmd = done ? jobCmds.get(i).replaceFirst("\\s*&\\s*$", "") : jobCmds.get(i);
                         out.println("[" + jobList.get(i)[0] + "]" + marker + "  " + status + "                 " + cmd);
+                        if (done) toRemove.add(i);
+                    }
+                    // Remove Done jobs in reverse order
+                    for (int i = toRemove.size() - 1; i >= 0; i--) {
+                        int idx = toRemove.get(i);
+                        jobProcs.remove(idx);
+                        jobList.remove(idx);
+                        jobCmds.remove(idx);
                     }
                 }
             } else {
